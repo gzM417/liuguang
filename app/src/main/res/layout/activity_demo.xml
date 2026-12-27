@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
 
     <com.nebula.halox.EdgeGlowView
         android:id="@+id/glowView"
@@ -12,9 +13,12 @@
         android:id="@+id/demoHint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="76dp"
         android:background="@drawable/demo_pill_bg"
-        android:text="演示中 · 点击任意位置重播"
-        android:textColor="@color/text"
-        android:textSize="14sp" />
+        android:gravity="center"
+        android:text="彩虹贴边光 · 从电源键扩散\n说话时随声音一大一小脉动，小艺答完自动收回（点此可重播）"
+        android:textColor="#3C4043"
+        android:textSize="13sp"
+        android:lineSpacingExtra="4dp" />
 </FrameLayout>
