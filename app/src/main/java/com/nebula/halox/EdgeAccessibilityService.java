@@ -247,7 +247,7 @@ public class EdgeAccessibilityService extends AccessibilityService {
                 && !pkg.contains("settings");
     }
 
-    // 多品牌适配：已知助手包 + 通用 VoiceInteractionService 查询兖底
+    // 多品牌适配：已知助手包 + 通用 VoiceInteractionService 查询兜底
     private final Set<String> assistantPkgs = new HashSet<>();
 
     private static boolean isNativeGlowBrand(String pkg) {
@@ -481,7 +481,7 @@ public class EdgeAccessibilityService extends AccessibilityService {
                     sum += s * s;
                 }
                 float rms = (float) Math.sqrt(sum / n);
-                // 小艺独占麦克风时系统只发静音数据（rms≈0）→ 置 0，自动由面板节奏兖底
+                // 小艺独占麦克风时系统只发静音数据（rms≈0）→ 置 0，自动由面板节奏兜底
                 micLevel = rms < 30f ? 0f : Math.min(1f, rms / 2200f);
             }
         } catch (Exception ignored) {
@@ -631,7 +631,7 @@ public class EdgeAccessibilityService extends AccessibilityService {
             }
         }
 
-        // 3) 绝对上限兖底
+        // 3) 绝对上限兜底
         if (aliveFor >= MAX_SESSION_MS) {
             beginExit();
         }
@@ -814,7 +814,7 @@ public class EdgeAccessibilityService extends AccessibilityService {
             return;
         }
         glowView.startExit();
-        // 兖底硬移除：确保即便动画帧未跑，也最多 1 秒后彻底从 WindowManager 移除
+        // 兜底硬移除：确保即便动画帧未跑，也最多 1 秒后彻底从 WindowManager 移除
         handler.removeCallbacks(forceRemoveRunnable);
         handler.postDelayed(forceRemoveRunnable, 850L);
     }
