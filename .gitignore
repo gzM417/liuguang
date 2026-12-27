@@ -1,0 +1,15 @@
+# 构建产物与密钥（绝不入库）
+build/
+*.apk
+*.keystore
+*.idsig
+out/
+
+# 二进制资源（图标由 scripts/make_icon.py 生成；收款码自行放置）
+app/src/main/res/mipmap-*/
+app/src/main/res/drawable/donate_qr.png
+
+# 杂项
+__pycache__/
+*.pyc
+.DS_Store

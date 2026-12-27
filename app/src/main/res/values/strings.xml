@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">流光</string>
+    <string name="service_label">流光 · 小艺唤醒环屏</string>
+    <string name="service_desc">在小艺被唤醒时，在屏幕边缘显示彩虹贴边光效。</string>
+    <string name="notif_channel_name">流光后台保活</string>
+    <string name="notif_channel_desc">保持流光在后台运行，确保唤醒小艺时光效正常触发</string>
+    <string name="notif_content">流光正在后台运行 · 唤醒小艺即可看到彩虹贴边光</string>
+    <!-- 捐赠配置：donate_url 填 http 链接即显示「打开捐赠页/复制链接」；收款码放 res/drawable/donate_qr.png 自动显示 -->
+    <string name="donate_url"></string>
+    <string name="github_url">https://github.com/gzM417/liuguang</string>
+</resources>
