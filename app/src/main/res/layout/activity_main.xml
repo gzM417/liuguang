@@ -36,7 +36,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="小艺唤醒 · 彩虹贴边光  v1.1"
+            android:text="小艺唤醒 · 彩虹贴边光  v1.2"
             android:textColor="@color/sub"
             android:textSize="13sp" />
 

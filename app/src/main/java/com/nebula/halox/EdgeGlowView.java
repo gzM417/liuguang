@@ -23,7 +23,8 @@ import java.nio.IntBuffer;
  *    截面呈圆润山峰状向屏幕内无限平滑消散，没有内侧“相框墙”线、没有圆角切角暗影、没有突兀细线。
  * 2. 梦幻极光色板（冰青、电光蓝、紫罗兰、品红粉、桃粉），不含土味正绿/大黄/正红，相邻过渡纯正不发灰。
  * 3. 色彩持续流动 + 柔和流光波绕屏奔跑，一直变化；保留从右侧电源键位置上下两路扩散入场与会合闭合。
- * 4. 退出平滑淡出并 post 回调移除悬浮窗。公开方法签名保持不变。
+ * 4. 1.2 电源键按压入场：光带先向内压缩，阻尼回弹向外撑开，彩虹白芯在按键附近化开。
+ * 5. 退出平滑淡出并 post 回调移除悬浮窗。公开方法签名保持不变。
  */
 public class EdgeGlowView extends View {
 
@@ -34,6 +35,9 @@ public class EdgeGlowView extends View {
     private static final float POWER_BUTTON_Y_RATIO = 0.33f;
     private static final long WAVE_DURATION_MS = 400L;
     private static final long EXIT_DURATION_MS = 620L;
+    // 1.2：90ms 压入 + 阻尼回弹，约 780ms 完全稳定；只变形光带，不触碰系统界面
+    private static final long SQUEEZE_DURATION_MS = 780L;
+    private static final float SQUEEZE_DEPTH_DP = 26f;
 
     // 一圈 2 组极光色云（整数周期首尾闭合），约 4 秒流转一圈
     private static final float COLOR_LOOPS_PER_RING = 2.0f;
@@ -270,6 +274,15 @@ public class EdgeGlowView extends View {
     private static float ringDist(float a, float b) {
         float d = Math.abs(a - b);
         return d > 0.5f ? 1f - d : d;
+    }
+
+    /** 电源键按压力度：正数向屏内压入，负数回弹到屏外；阻尼振荡后自然归零。 */
+    private float squeezeAt(float sec) {
+        float depth = dp * SQUEEZE_DEPTH_DP;
+        if (sec < 0f || sec >= SQUEEZE_DURATION_MS / 1000f) return 0f;
+        if (sec < 0.09f) return depth * smoothstep(0f, 0.09f, sec);
+        float t = sec - 0.09f;
+        return depth * (float) (Math.exp(-t * 7.5) * Math.cos(t * 25.0));
     }
 
     private float runnerAt(float sn, float tSec) {
@@ -521,7 +534,7 @@ public class EdgeGlowView extends View {
         flowTime += dt * (0.45f + 0.95f * energy);
 
         drawBand1D(R, waveActive, fadeLen, flowTime);
-        writeFieldComposite(globalA, R, waveActive, fadeLen, now, energy);
+        writeFieldComposite(globalA, R, waveActive, fadeLen, now, energy, waveSec);
 
         dstRect.set(0f, 0f, getWidth(), getHeight());
         canvas.drawBitmap(outBitmap, null, dstRect, bitmapPaint);
@@ -531,9 +544,15 @@ public class EdgeGlowView extends View {
         }
     }
 
-    private void writeFieldComposite(float globalA, float R, boolean waveActive, float fadeLen, long nowMs, float energy) {
+    private void writeFieldComposite(float globalA, float R, boolean waveActive, float fadeLen, long nowMs, float energy, float waveSec) {
         // 6.3：截面随声纹能量动态变宽变亮——说话时光往外冒得更夸张，并一大一小呼吸脉动；
         // 安静时收窄变暗（但保持流动）。每帧重算 601 项查表，开销可忽略。
+        // 1.2：入场时电源键附近的光带被压入再回弹，彩虹白芯同步晕染。
+        float squeeze = squeezeAt(waveSec);
+        boolean pressing = waveSec >= 0f && waveSec < SQUEEZE_DURATION_MS / 1000f;
+        float pressSpread = dp * (88f + 120f * clamp01(waveSec / 0.65f));
+        float bloomSpread = dp * (105f + 360f * clamp01(waveSec / 0.75f));
+        float bloomEnv = pressing ? (float) Math.exp(-waveSec * 3.4) : 0f;
         float breathe = 1f + 0.16f * energy * (float) Math.sin(nowMs * 0.001f * 2.0 * Math.PI * 2.8);
         float wScale = (0.78f + 0.95f * energy) * breathe;
         float amp = 0.86f + 0.30f * energy;
@@ -561,7 +580,20 @@ public class EdgeGlowView extends View {
                 int dstIdx = rowOff + x;
                 int i = dstIdx;
                 float dIn = dInField[i];
-                float dClamp = dIn < 0f ? 0f : dIn;
+                float ds = dArcField[i];
+                float absD = ds < 0f ? -ds : ds;
+                float bloom = 0f;
+                float sampleD = dIn;
+                if (pressing) {
+                    float z = ds / pressSpread;
+                    float local = (float) Math.exp(-z * z);
+                    sampleD -= squeeze * local;
+                    float zb = ds / bloomSpread;
+                    bloom = bloomEnv * (float) Math.exp(-zb * zb);
+                    // 白芯化开瞬间截面短暂变宽，随后回到正常声纹宽度
+                    sampleD /= (1f + 0.42f * bloom);
+                }
+                float dClamp = sampleD < 0f ? 0f : sampleD;
                 int dIdx = (int) (dClamp * 2f);
                 if (dIdx > D_LUT_MAX) dIdx = D_LUT_MAX;
                 float baseA = ALPHA_D[dIdx];
@@ -580,8 +612,6 @@ public class EdgeGlowView extends View {
                 float bE = bandB[k0] + (bandB[k1] - bandB[k0]) * frac;
 
                 float lit = 1f;
-                float ds = dArcField[i];
-                float absD = ds < 0f ? -ds : ds;
                 if (waveActive) {
                     if (absD < R - fadeLen * 0.5f) {
                         lit = 1f;
@@ -605,7 +635,7 @@ public class EdgeGlowView extends View {
                 float conc = m / 180f;
                 float alphaMul = (0.30f + 0.82f * Math.min(1.12f, conc)) * (0.88f + 0.28f * energy);
 
-                int pa = (int) (baseA * alphaMul * globalA * lit);
+                int pa = (int) (baseA * alphaMul * globalA * lit * (1f + 0.38f * bloom));
                 if (pa > 248) pa = 248;
                 if (pa < 1) {
                     outIntBuffer.put(dstIdx, 0);
@@ -615,8 +645,11 @@ public class EdgeGlowView extends View {
                 float invM = 1f / m;
                 float hr = rE * invM, hg = gE * invM, hb = bE * invM;
                 float core = (baseA - 205f) / 40f;
+                float wh = Math.min(0.58f, bloom * 0.36f);
                 if (core > 0f) {
-                    float wh = Math.min(1f, core) * 0.12f;
+                    wh = Math.max(wh, Math.min(1f, core) * 0.12f);
+                }
+                if (wh > 0f) {
                     hr += (1f - hr) * wh; hg += (1f - hg) * wh; hb += (1f - hb) * wh;
                 }
 
